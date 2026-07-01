@@ -1,0 +1,82 @@
+{
+  "name": "Social Media AI Auto Poster",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "post",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "url": "http://localhost:3000/webhook/post",
+        "method": "POST",
+        "sendBody": true,
+        "bodyContentType": "json",
+        "jsonBody": "={{ JSON.stringify({ topic: $json.body.topic, platforms: $json.body.platforms || ['youtube','instagram','facebook'] }) }}",
+        "options": {}
+      },
+      "name": "Call Node.js Server",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 3,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}"
+      },
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "hours", "hoursInterval": 24 }]
+        }
+      },
+      "name": "Daily Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [240, 500],
+      "notes": "Optional: auto-post every 24 hours"
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            { "name": "topic", "value": "5 productivity tips for developers" }
+          ]
+        }
+      },
+      "name": "Default Topic",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [460, 500],
+      "notes": "Change this to your daily topic or connect Google Sheets"
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": {
+      "main": [[{ "node": "Call Node.js Server", "type": "main", "index": 0 }]]
+    },
+    "Call Node.js Server": {
+      "main": [[{ "node": "Respond", "type": "main", "index": 0 }]]
+    },
+    "Daily Schedule": {
+      "main": [[{ "node": "Default Topic", "type": "main", "index": 0 }]]
+    },
+    "Default Topic": {
+      "main": [[{ "node": "Call Node.js Server", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" }
+}
